@@ -12,7 +12,10 @@
       <div class="photo-workbench">
         <div v-for="item in photos" :key="item.id" class="restore-row">
           <span>{{ item.caption }} · {{ item.year }}</span>
-          <n-button :loading="loading" @click="restorePhoto(item.id)">修复</n-button>
+          <n-space>
+            <n-button :loading="loading" @click="restorePhoto(item.id)">修复</n-button>
+            <n-button size="small" type="error" @click="removePhoto(item.id)">删除</n-button>
+          </n-space>
         </div>
       </div>
     </section>
@@ -25,7 +28,7 @@ import MediaGallery from '@/components/common/MediaGallery.vue'
 import TimelineView from '@/components/common/TimelineView.vue'
 import { usePhoto } from '@/hooks/usePhoto'
 
-const { hydrate, photos, loading, savePhoto, restorePhoto } = usePhoto()
+const { hydrate, photos, loading, savePhoto, removePhoto, restorePhoto } = usePhoto()
 const timelineMode = ref(false)
 const galleryItems = computed(() => photos.value.map((item) => ({ id: item.id, url: item.restoredUrl || item.imageUrl, caption: item.caption, year: item.year, meta: `${item.location} · ${item.isRestored ? '已修复' : '原片'}` })))
 const timelineItems = computed(() => photos.value.map((item) => ({ id: item.id, title: item.caption, description: `${item.location} · ${item.people.length} 位人物`, date: `${item.year}-01-01` })))

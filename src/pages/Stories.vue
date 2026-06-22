@@ -15,6 +15,7 @@
         <h2>{{ item.title }}</h2>
         <p>{{ item.content }}</p>
         <time>{{ item.date }}</time>
+        <n-button size="small" type="error" style="margin-top: 8px" @click="removeStory(item.id)">删除</n-button>
       </article>
     </div>
     <section class="panel"><h2>撰写故事</h2><n-form :model="form" label-placement="top"><n-form-item label="标题"><n-input v-model:value="form.title" placeholder="故事标题" /></n-form-item><n-form-item label="正文"><n-input v-model:value="form.content" type="textarea" placeholder="故事正文" /></n-form-item><n-form-item label="分类"><n-select v-model:value="form.category" :options="categoryOptions" /></n-form-item></n-form><n-button type="primary" @click="submit">保存故事</n-button></section>
@@ -27,7 +28,7 @@ import TimelineView from '@/components/common/TimelineView.vue'
 import { useStory } from '@/hooks/useStory'
 import { StoryCategory, storyCategoryLabels } from '@/constants/enums'
 
-const { hydrate, saveStory, activeCategory, filteredStories } = useStory()
+const { hydrate, saveStory, removeStory, activeCategory, filteredStories } = useStory()
 const timelineMode = ref(false)
 const categoryOptions = Object.entries(storyCategoryLabels).map(([value, label]) => ({ value, label }))
 const form = reactive({ title: '', content: '', category: StoryCategory.MEMORY })

@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 import { computed, h, onMounted, reactive } from 'vue'
-import { NButton, NTag, type DataTableColumns } from 'naive-ui'
+import { NButton, NSpace, NTag, type DataTableColumns } from 'naive-ui'
 import { LegacyType, legacyTypeLabels } from '@/constants/enums'
 import type { LegacyPlan } from '@/types/legacy'
 import { useLegacyStore } from '@/stores/legacyStore'
@@ -35,7 +35,12 @@ const columns: DataTableColumns<LegacyPlan> = [
   { title: '规划内容', key: 'content', ellipsis: { tooltip: true } },
   { title: '状态', key: 'status' },
   { title: '创建时间', key: 'createdAt', render: (row) => row.createdAt.slice(0, 10) },
-  { title: '操作', key: 'actions', render: (row) => h(NButton, { size: 'small', onClick: () => legacy.changeStatus(row.id, row.status === 'draft' ? 'finalized' : 'archived') }, { default: () => (row.status === 'draft' ? '定稿' : '归档') }) }
+  { title: '操作', key: 'actions', render: (row) => h(NSpace, { size: 'small' }, {
+    default: () => [
+      h(NButton, { size: 'small', onClick: () => legacy.changeStatus(row.id, row.status === 'draft' ? 'finalized' : 'archived') }, { default: () => (row.status === 'draft' ? '定稿' : '归档') }),
+      h(NButton, { size: 'small', type: 'error', onClick: () => legacy.removePlan(row.id) }, { default: () => '删除' })
+    ]
+  }) }
 ]
 
 async function submit() {

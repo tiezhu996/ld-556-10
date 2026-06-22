@@ -12,5 +12,5 @@ export function usePhoto() {
     await store.savePhoto({ ...photo, restoredUrl, isRestored: true })
   }
 
-  return { ...storeToRefs(store), hydrate: store.hydrate, savePhoto: store.savePhoto, byMember: store.byMember, restorePhoto }
+  return { ...storeToRefs(store), hydrate: store.hydrate, savePhoto: store.savePhoto, removePhoto: store.removePhoto, byMember: store.byMember, restorePhoto }
 }

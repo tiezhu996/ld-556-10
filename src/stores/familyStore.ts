@@ -4,6 +4,7 @@ import { defaultMembers } from '@/constants/default-templates'
 import type { FamilyMember, FamilyTreeNode, MemberRelationSummary } from '@/types/family'
 import { readFamilyMembers, writeFamilyMembers } from '@/db/family-db'
 import { getMemberStatus } from '@/utils/member-status'
+import { useRecycleStore } from './recycleStore'
 
 function buildTree(members: FamilyMember[]): FamilyTreeNode[] {
   const map = new Map<string, FamilyTreeNode>(members.map((member) => [member.id, { ...member, status: getMemberStatus(member), children: [] }]))
@@ -68,6 +69,7 @@ export const useFamilyStore = defineStore('family', () => {
   }
 
   async function removeMember(id: string) {
+    const recycle = useRecycleStore()
     const descendantIds = new Set<string>([id])
     let changed = true
     while (changed) {
@@ -78,6 +80,11 @@ export const useFamilyStore = defineStore('family', () => {
           changed = true
         }
       }
+    }
+    const batchId = crypto.randomUUID()
+    const toRemove = members.value.filter((member) => descendantIds.has(member.id))
+    for (const member of toRemove) {
+      await recycle.add('member', { ...member } as unknown as Record<string, unknown>, batchId)
     }
     members.value = members.value
       .filter((member) => !descendantIds.has(member.id))

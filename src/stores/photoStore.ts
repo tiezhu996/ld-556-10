@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { defaultPhotos } from '@/constants/default-templates'
 import type { Photo } from '@/types/photo'
 import { readPhotos, writePhotos } from '@/db/photo-db'
+import { useRecycleStore } from './recycleStore'
 
 export const usePhotoStore = defineStore('photos', () => {
   const photos = ref<Photo[]>([])
@@ -34,5 +35,14 @@ export const usePhotoStore = defineStore('photos', () => {
     return photos.value.filter((photo) => photo.memberId === memberId || photo.people.includes(memberId))
   }
 
-  return { photos, restoredPhotos, loading, hydrate, persist, savePhoto, byMember }
+  async function removePhoto(id: string) {
+    const recycle = useRecycleStore()
+    const photo = photos.value.find((item) => item.id === id)
+    if (!photo) return
+    await recycle.add('photo', { ...photo } as unknown as Record<string, unknown>)
+    photos.value = photos.value.filter((item) => item.id !== id)
+    await persist()
+  }
+
+  return { photos, restoredPhotos, loading, hydrate, persist, savePhoto, byMember, removePhoto }
 })

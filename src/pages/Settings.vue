@@ -23,20 +23,53 @@
         <n-radio-button value="dark">深色</n-radio-button>
       </n-radio-group>
     </section>
+    <section class="panel">
+      <h2>回收站</h2>
+      <n-alert v-if="recycle.totalCount === 0" type="info">回收站为空</n-alert>
+      <template v-else>
+        <n-tabs v-model:value="activeBinTab" type="segment">
+          <n-tab name="all">全部 ({{ recycle.totalCount }})</n-tab>
+          <n-tab v-for="(label, key) in recyclableTypeLabels" :key="key" :name="key">{{ label }} ({{ recycle.groupedByType[key as RecyclableType].length }})</n-tab>
+        </n-tabs>
+        <n-list bordered>
+          <n-list-item v-for="item in filteredBinItems" :key="item.id">
+            <n-thing>
+              <template #header>{{ getItemTitle(item) }}</template>
+              <template #description>
+                <n-tag size="small">{{ recyclableTypeLabels[item.type] }}</n-tag>
+                <span style="margin-left: 8px; color: var(--n-text-color-3); font-size: 12px">{{ item.deletedAt.slice(0, 16).replace('T', ' ') }}</span>
+              </template>
+            </n-thing>
+            <template #suffix>
+              <n-space>
+                <n-button size="small" type="primary" @click="restoreItem(item.id)">恢复</n-button>
+                <n-button size="small" type="error" @click="deleteItem(item.id)">彻底删除</n-button>
+              </n-space>
+            </template>
+          </n-list-item>
+        </n-list>
+        <n-space style="margin-top: 12px">
+          <n-button type="error" @click="clearAll">清空回收站</n-button>
+        </n-space>
+      </template>
+    </section>
   </section>
 </template>
 
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { UploadFileInfo } from 'naive-ui'
 import { useFamilyStore } from '@/stores/familyStore'
 import { useStoryStore } from '@/stores/storyStore'
 import { usePhotoStore } from '@/stores/photoStore'
 import { useLegacyStore } from '@/stores/legacyStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useRecycleStore } from '@/stores/recycleStore'
 import { buildExportPayload, downloadJson } from '@/utils/export'
 import { parseGedcom } from '@/utils/gedcom-parser'
+import { recyclableTypeLabels } from '@/constants/enums'
+import type { RecycleBinItem, RecyclableType } from '@/types/recycle'
 
 const password = ref('')
 const settings = useSettingsStore()
@@ -44,8 +77,38 @@ const family = useFamilyStore()
 const story = useStoryStore()
 const photo = usePhotoStore()
 const legacy = useLegacyStore()
+const recycle = useRecycleStore()
 const { encryptionReady, encryptionHint, theme } = storeToRefs(settings)
 const { setPassword, lockEncryption, setTheme } = settings
+const activeBinTab = ref<RecyclableType | 'all'>('all')
+
+const filteredBinItems = computed(() => {
+  if (activeBinTab.value === 'all') return recycle.items
+  return recycle.groupedByType[activeBinTab.value]
+})
+
+function getItemTitle(item: RecycleBinItem): string {
+  const data = item.data
+  switch (item.type) {
+    case 'member': return (data.name as string) || '未命名成员'
+    case 'story': return (data.title as string) || '未命名故事'
+    case 'photo': return (data.caption as string) || '未命名照片'
+    case 'plan': return (data.content as string)?.slice(0, 20) || '未命名规划'
+    default: return '未知'
+  }
+}
+
+async function restoreItem(id: string) {
+  await recycle.restore(id)
+}
+
+async function deleteItem(id: string) {
+  await recycle.permanentDelete(id)
+}
+
+async function clearAll() {
+  await recycle.clearAll()
+}
 
 async function exportData(encrypted: boolean) {
   const payload = await buildExportPayload({ family: family.members, stories: story.stories, photos: photo.photos, legacyPlans: legacy.plans }, encrypted)
@@ -64,6 +127,6 @@ function updateTheme(value: string | number) {
 }
 
 onMounted(async () => {
-  await Promise.all([family.hydrate(), story.hydrate(), photo.hydrate(), legacy.hydrate()])
+  await Promise.all([family.hydrate(), story.hydrate(), photo.hydrate(), legacy.hydrate(), recycle.hydrate()])
 })
 </script>

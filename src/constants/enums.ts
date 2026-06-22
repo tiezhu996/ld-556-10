@@ -52,6 +52,22 @@ export const legacyTypeLabels: Record<LegacyType, string> = {
   [LegacyType.LETTER]: '信件'
 }
 
+export const RecyclableType = {
+  MEMBER: 'member',
+  STORY: 'story',
+  PHOTO: 'photo',
+  PLAN: 'plan'
+} as const
+
+export type RecyclableType = (typeof RecyclableType)[keyof typeof RecyclableType]
+
+export const recyclableTypeLabels: Record<RecyclableType, string> = {
+  [RecyclableType.MEMBER]: '成员',
+  [RecyclableType.STORY]: '故事',
+  [RecyclableType.PHOTO]: '照片',
+  [RecyclableType.PLAN]: '规划'
+}
+
 export const memberStatusLabels: Record<MemberStatus, string> = {
   [MemberStatus.LIVING]: '在世',
   [MemberStatus.DECEASED]: '已故',

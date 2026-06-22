@@ -20,15 +20,27 @@ interface LegacyTreeSchema extends DBSchema {
     key: string
     value: StoredRecord<unknown>
   }
+  recycleBin: {
+    key: string
+    value: StoredRecord<unknown>
+  }
 }
 
-export type StoreName = 'family' | 'stories' | 'photos' | 'legacyPlans'
+export type StoreName = 'family' | 'stories' | 'photos' | 'legacyPlans' | 'recycleBin'
 
-export const dbPromise = openDB<LegacyTreeSchema>('legacytree-db', 1, {
-  upgrade(db) {
-    for (const name of ['family', 'stories', 'photos', 'legacyPlans'] as StoreName[]) {
-      if (!db.objectStoreNames.contains(name)) {
-        db.createObjectStore(name, { keyPath: 'id' })
+export const dbPromise = openDB<LegacyTreeSchema>('legacytree-db', 2, {
+  upgrade(db, oldVersion) {
+    const storeNames: StoreName[] = ['family', 'stories', 'photos', 'legacyPlans']
+    if (oldVersion < 1) {
+      for (const name of storeNames) {
+        if (!db.objectStoreNames.contains(name)) {
+          db.createObjectStore(name, { keyPath: 'id' })
+        }
+      }
+    }
+    if (oldVersion < 2) {
+      if (!db.objectStoreNames.contains('recycleBin')) {
+        db.createObjectStore('recycleBin', { keyPath: 'id' })
       }
     }
   }
